@@ -3,7 +3,10 @@
 // 外へデータを送ることはしない。同じサーバーのファイルを保存するだけ。
 
 // 保存場所の名前。名前の変わらないファイル（アイコンなど）を入れ替えたときは番号を上げる（古い保存場所は消える）
-const CACHE = "tacit-v5";
+const CACHE = "tacit-v6";
+// TACIT が作る保存場所の名前の頭。古い版を消すときは、この頭のものだけを消す
+// （保存場所の一覧は同じサイトのほかのアプリと共有なので、ほかのアプリの保存場所は消さない）
+const OWN_PREFIXES = ["tacit-", "coop-card-"];
 
 // この仕組みが置かれた場所。サイトの一番上でも、下の階層（例：…/TACIT/）でも動くように、場所はここから作る
 const BASE = new URL("./", self.location.href).href;
@@ -31,7 +34,8 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
       const names = await caches.keys();
-      await Promise.all(names.filter((n) => n !== CACHE).map((n) => caches.delete(n)));
+      const old = names.filter((n) => n !== CACHE && OWN_PREFIXES.some((p) => n.startsWith(p)));
+      await Promise.all(old.map((n) => caches.delete(n)));
       await self.clients.claim();
     })(),
   );
